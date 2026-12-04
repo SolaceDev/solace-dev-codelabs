@@ -9,7 +9,7 @@
   <title>Getting started with Solace Agent Mesh - An Agent Orchestration Framework</title>
   <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
   <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
-  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <link rel="stylesheet" href="/elements/codelab-elements/codelab-elements.css">
   <style>
     .success {
       color: #1e8e3e;
@@ -29,7 +29,9 @@
                   feedback-link="https://github.com/SolaceDev/solace-dev-codelabs/blob/master/markdown/solace-agent-mesh">
     
       <google-codelab-step label="What you&#39;ll learn: Overview" duration="2">
-        <p>In this codelab, you&#39;ll gain a foundational understanding of the <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/getting-started/introduction/" target="_blank">Solace Agent Mesh</a>. You&#39;ll explore the architecture, key components, and benefits of the Solace Agent Mesh, learning how it enables scalable, event-driven communication between AI agents and services. The introduction covers the evolution of event-driven architectures and highlights real-world use cases where agent mesh technology can be applied.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>In this codelab, you&#39;ll gain a foundational understanding of the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">Solace Agent Mesh</a>. You&#39;ll explore the architecture, key components, and benefits of the Solace Agent Mesh, learning how it enables scalable, event-driven communication between AI agents and services. The introduction covers the evolution of event-driven architectures and highlights real-world use cases where agent mesh technology can be applied.</p>
 <p>By the end of this codelab, you&#39;ll be equipped to get started with Solace Agent Mesh, including learning the building blocks, installation prerequisites, running built-in agents, and connecting different types of agents. You&#39;ll understand how to develop custom agents, leverage plugins and tools, and build multi-agent systems that harness the power of event mesh and standardized protocols for robust, collaborative AI solutions.</p>
 <p class="image-container"><img alt="SAM Arch" src="img/3d4bcaab27b64893.png"></p>
 
@@ -37,7 +39,9 @@
       </google-codelab-step>
     
       <google-codelab-step label="Introduction to the Solace Agent Mesh" duration="7">
-        <h2 is-upgraded>Problem statement</h2>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<h2 is-upgraded>Problem statement</h2>
 <p>Building effective agentic systems presents a complex challenge that extends far beyond simply deploying AI models. AI Agents are siloed systems that operate in isolation, and are unable to effectively communicate or share capabilities across organizational boundaries. <strong>By definition and design, Agents are inherently domain-specific, designed to excel in narrow use cases but struggling to collaborate or leverage expertise from other specialized agents, creating fragmented AI ecosystems that fail to realize their collective potential.</strong></p>
 <p class="image-container"><img alt="Fragmented" src="img/a3864d5d59ef93ff.png"></p>
 <p>To make intelligent decisions and respond to dynamic conditions, agentic systems must rely on event-driven actions that flow into the organization. While solving the core AI challenge represents only 20% of the effort, the remaining 80% involves the much more complex task of connecting AI models to the disparate data sources, legacy systems, APIs, and organizational knowledge that exist across isolated silos—making data accessibility and integration the true bottleneck in delivering practical AI value</p>
@@ -115,7 +119,9 @@
       </google-codelab-step>
     
       <google-codelab-step label="Key Components and Architecture" duration="15">
-        <p>Solace Agent Mesh represents a sophisticated enterprise-grade platform that orchestrates AI agents. At its core, the <strong>Orchestrator</strong> serves as the intelligent brain that decomposes complex tasks and routes them to specialized <strong>Agents</strong> built using the Agent Development Kit (ADK), while <strong>Gateways</strong> created with the Gateway Development Kit (GDK) provide secure multi-protocol entry points. The platform&#39;s foundation rests on the <strong>Solace Broker</strong> for enterprise messaging, complemented by essential Services including <strong>LLM integration</strong>, <strong>embeddings management</strong>, <strong>artifact storage</strong>, and <strong>conversation history tracking</strong>. This unified architecture creates a robust, enterprise-ready platform for deploying and managing AI agent ecosystems at scale.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Solace Agent Mesh represents a sophisticated enterprise-grade platform that orchestrates AI agents. At its core, the <strong>Orchestrator</strong> serves as the intelligent brain that decomposes complex tasks and routes them to specialized <strong>Agents</strong> built using the Agent Development Kit (ADK), while <strong>Gateways</strong> created with the Gateway Development Kit (GDK) provide secure multi-protocol entry points. The platform&#39;s foundation rests on the <strong>Solace Broker</strong> for enterprise messaging, complemented by essential Services including <strong>LLM integration</strong>, <strong>embeddings management</strong>, <strong>artifact storage</strong>, and <strong>conversation history tracking</strong>. This unified architecture creates a robust, enterprise-ready platform for deploying and managing AI agent ecosystems at scale.</p>
 <p class="image-container"><img alt="SAM Component" src="img/8228332dfdef0e1b.jpg"></p>
 <h2 is-upgraded>Solace Event Broker / Event Mesh</h2>
 <p>The central messaging backbone that provides intelligent topic-based routing, fault-tolerant delivery, and horizontal scaling for all Agent-to-Agent (A2A) protocol communications across the entire system.</p>
@@ -181,7 +187,9 @@
       </google-codelab-step>
     
       <google-codelab-step label="Use Cases and Applications" duration="5">
-        <p>Solace Agent Mesh is versatile and can be applied to various domains. Here are some examples of where Agent Mesh could be very helpful</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Solace Agent Mesh is versatile and can be applied to various domains. Here are some examples of where Agent Mesh could be very helpful</p>
 <h2 is-upgraded>Intelligent Enterprise Automation</h2>
 <p>Agent orchestration through Solace Agent mesh excels in customer service systems that intelligently route inquiries to specialized agents based on intent and context, dramatically improving response times and customer satisfaction. The event-driven architecture allows service representatives to handle complex queries by delegating specialized aspects to purpose-built AI agents while maintaining conversation continuity. Organizations deploy these systems to provide consistent, 24/7 customer support that combines human expertise with AI capabilities, reducing resolution times and improving service quality while scaling efficiently to handle peak demand periods without degradation in performance.</p>
 <h2 is-upgraded>Event-Triggered Analysis</h2>
@@ -207,7 +215,9 @@
       </google-codelab-step>
     
       <google-codelab-step label="Getting Started with Solace Agent Mesh" duration="10">
-        <h2 is-upgraded>Prerequisites</h2>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<h2 is-upgraded>Prerequisites</h2>
 <ul>
 <li>[Optional] <a href="https://solace.com/products/event-broker/software/getting-started/" target="_blank">Solace Event Broker</a></li>
 <li>Python 3.11+</li>
@@ -282,7 +292,9 @@ source venv/bin/activate
       </google-codelab-step>
     
       <google-codelab-step label="Running Solace Solace Agent Mesh" duration="5">
-        <p>After initializing your Solace Agent Mesh instance, you will find out the following files and directories has been created in your project folder</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>After initializing your Solace Agent Mesh instance, you will find out the following files and directories has been created in your project folder</p>
 <pre><code language="language-bash" class="language-bash">.
 ├── .env
 ├── .sam
@@ -336,7 +348,9 @@ source venv/bin/activate
       </google-codelab-step>
     
       <google-codelab-step label="Adding Agents" duration="5">
-        <p>As mentioned earlier, Agents are specialized processing units built around ADK. They provide domain-specific knowledge and capabilities and can operate independently and be deployed separately.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>As mentioned earlier, Agents are specialized processing units built around ADK. They provide domain-specific knowledge and capabilities and can operate independently and be deployed separately.</p>
 <h2 is-upgraded>Agent Anatomy</h2>
 <p class="image-container"><img alt="anatomy" src="img/3aaba4ff832a9296.png"></p>
 <p>In Solace Agent Mesh, Agents are configuration driven vial YAML files and there are multiple ways to develop an agent:</p>
@@ -427,14 +441,16 @@ apps:
 <li>Observe the agent in the WebGUI Gateway</li>
 </ol>
 <p class="image-container"><img alt="markitdown" src="img/3e982872adf51086.png"></p>
-<aside class="special"><p> Check out the <a href="https://github.com/SolaceLabs/solace-agent-mesh/tree/main/examples/agents" target="_blank">examples</a> directory for other agent yaml configurations.</p>
+<aside class="special"><p> Check out the <a href="https://github.com/SolaceProducts/solace-agent-mesh" target="_blank">examples</a> directory for other agent yaml configurations.</p>
 </aside>
 
 
       </google-codelab-step>
     
       <google-codelab-step label="Understanding the YAML configuration of agents" duration="5">
-        <p>The Solace Agent Mesh framework is controlled by YAML configuration files that define agents, gateways, and plugins, allowing for configuration-driven development without code changes.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>The Solace Agent Mesh framework is controlled by YAML configuration files that define agents, gateways, and plugins, allowing for configuration-driven development without code changes.</p>
 <p>Agent configuration files in Solace Agent Mesh are stored in the <code>configs/agents/</code> directory. Each agent has its own YAML file that defines its behavior, capabilities, and integration settings.</p>
 <h2 is-upgraded>Key Components of Agent YAML Files</h2>
 <p>A typical agent configuration YAML file includes these key sections:</p>
@@ -592,13 +608,15 @@ apps:
       </google-codelab-step>
     
       <google-codelab-step label="Built-in tools" duration="7">
-        <p>Built-in tools in the Solace Agent Mesh are a comprehensive set of capabilities that enable agents to perform complex tasks, interact with various systems, and collaborate effectively within the mesh ecosystem. These tools extends the native capabilities offered by the <a href="https://google.github.io/adk-docs/" target="_blank">Agent Development Kit (ADK)</a>. This of these tool as native functionalities that agents have access to like &#34;functions&#34; instead of building these from scratch.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Built-in tools in the Solace Agent Mesh are a comprehensive set of capabilities that enable agents to perform complex tasks, interact with various systems, and collaborate effectively within the mesh ecosystem. These tools extends the native capabilities offered by the <a href="https://google.github.io/adk-docs/" target="_blank">Agent Development Kit (ADK)</a>. This of these tool as native functionalities that agents have access to like &#34;functions&#34; instead of building these from scratch.</p>
 <p>The Solace Agent Mesh comes with a series of built-in tools natively to the platform. Each built-in tool name is defined in the <code>tools</code> section of the application configuration for the agent in the yaml config file as follows</p>
 <pre><code language="language-yaml" class="language-yaml">tools:
    - tool_type: builtin
      tool_name: &#34;tool_name&#34;
 </code></pre>
-<aside class="special"><p> Note that this is a developing open source framework and more built-in tools will be developed and introduced. Learn more about the available tools from the <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/components/builtin-tools/" target="_blank">Built-in Tool documentation</a></p>
+<aside class="special"><p> Note that this is a developing open source framework and more built-in tools will be developed and introduced. Learn more about the available tools from the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">Built-in Tool documentation</a></p>
 </aside>
 <p><strong>1. Artifact Management Tools</strong></p>
 <p>Artifact management tools handle the creation, storage, and retrieval of content and data objects across the agent ecosystem. They ensure artifacts such as documents, code, or structured data can be versioned, shared, and persistently stored while also supporting format conversion for interoperability. These tools make it easier for agents to generate and reuse artifacts seamlessly.</p>
@@ -644,7 +662,9 @@ apps:
       </google-codelab-step>
     
       <google-codelab-step label="Plugins Ecosystem" duration="10">
-        <p>Plugins serve as the backbone of the Solace Agent Mesh extensible architecture, providing a structured way to package, distribute, and incorporate new features into any SAM deployment. They are modular Python packages that extend the agent mesh&#39;s capabilities through specialized components that integrate seamlessly with the A2A protocol.</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Plugins serve as the backbone of the Solace Agent Mesh extensible architecture, providing a structured way to package, distribute, and incorporate new features into any SAM deployment. They are modular Python packages that extend the agent mesh&#39;s capabilities through specialized components that integrate seamlessly with the A2A protocol.</p>
 <p>To spin up the list of the core plugins offered by the Solace Agent Mesh, execute the following</p>
 <pre><code>sam plugin catalog
 </code></pre>
@@ -675,13 +695,15 @@ apps:
 </li>
 <li>Install the plugin of choice</li>
 </ol>
-<p>To learn more about plugins, the differences between plugins and agents, and how to create your first plugin check out the Solace Agent Mesh <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/components/plugins" target="_blank">Plugins documentation</a></p>
+<p>To learn more about plugins, the differences between plugins and agents, and how to create your first plugin check out the Solace Agent Mesh <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">Plugins documentation</a></p>
 
 
       </google-codelab-step>
     
       <google-codelab-step label="Adding MCP Agents" duration="5">
-        <p>As mentioned earlier, the Solace Agent Mesh is an agent agnostic framework. Agents are YAML configuration driven and can be authored using</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>As mentioned earlier, the Solace Agent Mesh is an agent agnostic framework. Agents are YAML configuration driven and can be authored using</p>
 <p>In this step, we are going to add an MCP agent using the graphical user interface.</p>
 <p>From your terminal instance, execute this command from your terminal</p>
 <pre><code>sam add agent --gui
@@ -816,15 +838,17 @@ apps:
 &#34;Create a simple text file with some content&#34;
 &#34;Read the contents of test.txt&#34;
 </code></pre>
-<p>To learn more about MCP integrations with the Solace Agent mesh, refer to the <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/developing/tutorials/mcp-integration" target="_blank">MCP Integration</a> section in the documentation</p>
+<p>To learn more about MCP integrations with the Solace Agent mesh, refer to the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">MCP Integration</a> section in the documentation</p>
 
 
       </google-codelab-step>
     
       <google-codelab-step label="Next Steps" duration="5">
-        <p>Now that you have a foundational understanding of Solace Agent Mesh and have deployed your first agent ecosystem, here are some recommended next steps to continue your journey:</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Now that you have a foundational understanding of Solace Agent Mesh and have deployed your first agent ecosystem, here are some recommended next steps to continue your journey:</p>
 <h2 is-upgraded>📚 Explore the Documentation</h2>
-<p>Visit the <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/getting-started/introduction/" target="_blank">Solace Agent Mesh Documentation</a> for comprehensive guides, API references, and advanced concepts. The documentation provides in-depth information on:</p>
+<p>Visit the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">Solace Agent Mesh Documentation</a> for comprehensive guides, API references, and advanced concepts. The documentation provides in-depth information on:</p>
 <ul>
 <li>Creating custom agents with specific capabilities</li>
 <li>Understanding the A2A protocol in detail</li>
@@ -832,7 +856,7 @@ apps:
 </ul>
 <h2 is-upgraded>🤝 Join the Community</h2>
 <ul>
-<li>Star and watch the <a href="https://github.com/SolaceLabs/solace-agent-mesh" target="_blank">Solace Agent Mesh Repository</a> to stay updated with the latest developments</li>
+<li>Star and watch the <a href="https://github.com/SolaceProducts/solace-agent-mesh" target="_blank">Solace Agent Mesh Repository</a> to stay updated with the latest developments</li>
 <li>Explore community plugins in the <a href="https://github.com/solacecommunity/solace-agent-mesh-plugins" target="_blank">Solace Community Plugins Repository</a></li>
 <li>Join the <a href="https://solace.community/" target="_blank">Solace Community Forum</a> to connect with other developers and get support</li>
 </ul>
@@ -874,7 +898,9 @@ apps:
       </google-codelab-step>
     
       <google-codelab-step label="Takeaways" duration="7">
-        <p>Throughout this codelab, you&#39;ve gained valuable insights into Solace Agent Mesh and its capabilities. Here are the key takeaways to remember:</p>
+        <aside class="special"><p> 🎉 <strong>A new version of Solace Agent Mesh is here!</strong> This codelab covers an earlier version and is kept for reference. The latest release is a major upgrade — a redesigned architecture, improved performance, and powerful new capabilities. Explore the <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">new Solace Agent Mesh documentation</a> to get started, or download the free <a href="https://solace.com/products/agent-mesh/download" target="_blank">Solace Agent Mesh desktop app</a>.</p>
+</aside>
+<p>Throughout this codelab, you&#39;ve gained valuable insights into Solace Agent Mesh and its capabilities. Here are the key takeaways to remember:</p>
 <h2 is-upgraded>Architectural Benefits</h2>
 <ul>
 <li><strong>Event-Driven Foundation</strong>: Solace Agent Mesh leverages event-driven architecture to create resilient, scalable agent communication patterns based on the Solace Event Broker.</li>
@@ -901,10 +927,10 @@ apps:
 </ul>
 <h2 is-upgraded>Getting Support and Resources</h2>
 <ul>
-<li>The <a href="https://github.com/SolaceLabs/solace-agent-mesh" target="_blank">Solace Agent Mesh GitHub repository</a> contains the core framework code, examples, and documentation.</li>
+<li>The <a href="https://github.com/SolaceProducts/solace-agent-mesh" target="_blank">Solace Agent Mesh GitHub repository</a> contains the core framework code, examples, and documentation.</li>
 <li>The <a href="https://github.com/solacecommunity/solace-agent-mesh-plugins" target="_blank">Solace Community Plugins Repository</a> offers extensibility through community-developed plugins.</li>
 <li>The <a href="https://solace.com/blog" target="_blank">Solace Blog</a> regularly features articles about Agent Mesh use cases and best practices.</li>
-<li>The comprehensive <a href="https://solacelabs.github.io/solace-agent-mesh/docs/documentation/getting-started/introduction/" target="_blank">Solace Agent Mesh documentation</a> provides detailed guides and reference materials.</li>
+<li>The comprehensive <a href="https://docs.solace.com/Agent-Mesh/agent-mesh.htm" target="_blank">Solace Agent Mesh documentation</a> provides detailed guides and reference materials.</li>
 </ul>
 <p>Solace Agent Mesh represents a significant advancement in building enterprise-grade agentic systems that can collaborate effectively at scale. By combining the power of event-driven architecture with modern AI capabilities, it provides a robust foundation for building the next generation of intelligent applications.</p>
 <p>As the ecosystem continues to evolve, stay connected with the community through the repositories and forums to leverage the collective knowledge and contribute to this growing platform.</p>
@@ -915,10 +941,10 @@ apps:
     
   </google-codelab>
 
-  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
-  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
-  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
-  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="/elements/codelab-elements/native-shim.js"></script>
+  <script src="/elements/codelab-elements/custom-elements.min.js"></script>
+  <script src="/elements/codelab-elements/prettify.js"></script>
+  <script src="/elements/codelab-elements/codelab-elements.js"></script>
   <script src="//support.google.com/inapp/api.js"></script>
 
 </body>
