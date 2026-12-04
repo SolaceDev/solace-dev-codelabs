@@ -1,0 +1,27 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-04T14:11:58-06:00",
+  "id": "spark-streaming",
+  "duration": 68,
+  "title": "Streaming between Solace and Databricks",
+  "summary": "Stream events between Solace and Databricks using the Solace Spark connector, with checkpointing to Unity Catalog and credentials in secret scopes",
+  "source": "spark-streaming.md",
+  "theme": "",
+  "status": [
+    "draft"
+  ],
+  "category": [
+    "databricks",
+    "spark",
+    "analytics",
+    "integration"
+  ],
+  "tags": [
+    "web"
+  ],
+  "feedback": "https://github.com/SolaceDev/solace-dev-codelabs/issues",
+  "url": "spark-streaming"
+}

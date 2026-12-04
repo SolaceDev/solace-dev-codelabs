@@ -7,7 +7,7 @@ Runnable companions to the [Streaming between Solace and Databricks](https://cod
 | [`solace-databricks.py`](solace-databricks.py) | The primary asset. Steps 5-9 as a Databricks source-format notebook, import it directly into a Databricks workspace. Configuration is driven by widgets, not inline edits. |
 | [`solace-spark-selfmanaged/`](solace-spark-selfmanaged/) | A Maven project with a `spark-submit` entry point for Appendix A, configured entirely through environment variables. See its README for the full `spark-submit` command. |
 | [`publisher/publish_orders.py`](publisher/publish_orders.py) | Publishes sample order events to your source topic, so you have data flowing without standing up a second producer. |
-| [`docker-compose.yml`](docker-compose.yml) | A Solace software broker plus a single-node Spark 3.5.2 container, for following along without a Databricks workspace. |
+| [`docker-compose.yml`](docker-compose.yml) | A Solace software broker plus a single-node Spark 4.0.0 container, for following along without a Databricks workspace. |
 
 ## Quick start with docker-compose
 

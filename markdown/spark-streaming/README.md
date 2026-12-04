@@ -1,6 +1,6 @@
 # Streaming between Solace and Databricks
 
-> **🚧 Under construction.** This codelab is being rewritten for connector 3.1.7 and Databricks. The step content is in place, but the screenshots are still placeholders, see the alt text on each image in `spark-streaming.md` for what to capture before this goes live.
+> **🚧 Under construction.** This codelab is being rewritten for connector 4.0.0 and Databricks. The step content is in place, but the screenshots are still placeholders, see the alt text on each image in `spark-streaming.md` for what to capture before this goes live.
 
 Source markdown for the [Streaming between Solace and Databricks](https://codelabs.solace.dev/codelabs/spark-streaming/index.html) codelab, built with [claat](https://github.com/googlecodelabs/tools/tree/master/claat).
 

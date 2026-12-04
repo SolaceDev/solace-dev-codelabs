@@ -3,7 +3,7 @@
 # MAGIC # Solace and Databricks Structured Streaming
 # MAGIC
 # MAGIC Companion notebook for the [Streaming between Solace and Databricks](https://codelabs.solace.dev/codelabs/spark-streaming/index.html) codelab.
-# MAGIC Covers Steps 5 through 9: read from Solace, checkpoint to a Unity Catalog Volume, publish back to Solace,
+# MAGIC Covers Steps 5 through 9: read from Solace, checkpoint, publish back to Solace,
 # MAGIC move credentials into Databricks secrets, and tune for throughput.
 # MAGIC
 # MAGIC Fill in the widgets below rather than editing values inline.
@@ -14,10 +14,10 @@ dbutils.widgets.text("host", "tcps://<host>:55443", "Solace SMF host")
 dbutils.widgets.text("vpn", "default", "Message VPN")
 dbutils.widgets.text("source_queue", "spark/orders/source", "Source queue")
 dbutils.widgets.text("lvq_name", "spark/orders/lvq", "Last Value Queue name")
-dbutils.widgets.text("lvq_topic", "spark/orders/lvq/offsets", "Last Value Queue topic")
+dbutils.widgets.text("lvq_topic", "solace/spark/stream/lvq/orders", "Last Value Queue topic")
 dbutils.widgets.text("result_topic", "solace/spark/stream/processing/result", "Publish-back topic")
 dbutils.widgets.text("secret_scope", "solace-dev-credentials", "Databricks secret scope")
-dbutils.widgets.text("checkpoint_root", "/Volumes/main/default/checkpoints/spark-streaming", "UC Volume checkpoint root")
+dbutils.widgets.text("checkpoint_root", "dbfs:/tmp/solace-codelab", "Checkpoint root (DBFS path, or a /Volumes path)")
 
 host = dbutils.widgets.get("host")
 vpn = dbutils.widgets.get("vpn")
@@ -52,6 +52,14 @@ df = (spark.readStream
       .option("batchSize", 100)
       .option("partitions", 1)
       .option("includeHeaders", True)
+      # Only needed if checkpoint_root is a Unity Catalog Volume (/Volumes/...). See the optional
+      # Volume section in Step 6 of the codelab, then uncomment these:
+      # .option("sparkRuntimePlatform", "DATABRICKS")
+      # .option("databricksSecretScope", secret_scope)
+      # .option("databricksHost", "databricks-host")
+      # .option("databricksClientId", "databricks-client-id")
+      # .option("databricksClientSecret", "databricks-client-secret")
+      # .option("databricksClientSecretRefreshInterval", 1440)
       .load())
 
 display(df)
@@ -77,10 +85,11 @@ parsed = df.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 6: Checkpoint to a Unity Catalog Volume
+# MAGIC ## Step 6: Checkpoints and restarts
 # MAGIC
-# MAGIC The `databricks*` options below are required only when `checkpointLocation` points at a UC Volume
-# MAGIC (a path containing `Volumes`). They are **secret names inside the scope**, not literal values.
+# MAGIC The default checkpoint is a DBFS path and needs no extra setup. The commented `databricks*` options on the read stream
+# MAGIC in Step 5 are required only if you switch `checkpoint_root` to a UC Volume (a path containing `Volumes`). They are
+# MAGIC **secret names inside the scope**, not literal values.
 
 # COMMAND ----------
 
@@ -89,12 +98,6 @@ bronze_checkpoint = f"{checkpoint_root}/orders_bronze"
 bronze_query = (parsed.writeStream
       .format("delta")
       .option("checkpointLocation", bronze_checkpoint)
-      .option("sparkRuntimePlatform", "DATABRICKS")
-      .option("databricksSecretScope", secret_scope)
-      .option("databricksHost", "databricks-host")
-      .option("databricksClientId", "databricks-client-id")
-      .option("databricksClientSecret", "databricks-client-secret")
-      .option("databricksClientSecretRefreshInterval", 1440)
       .toTable("orders_bronze"))
 
 # COMMAND ----------
@@ -114,12 +117,12 @@ bronze_query = (parsed.writeStream
 
 # COMMAND ----------
 
-from pyspark.sql.functions import lit
+from pyspark.sql.functions import lit, to_json
 
 result_df = parsed.select(
     col("Id"),
     lit(result_topic).alias("Topic"),
-    col("order").cast("string").cast("binary").alias("Payload"),
+    to_json(col("order")).cast("binary").alias("Payload"),
     col("TimeStamp"))
 
 publish_checkpoint = f"{checkpoint_root}/orders_published"

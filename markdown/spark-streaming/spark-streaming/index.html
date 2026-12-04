@@ -1,0 +1,641 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Streaming between Solace and Databricks</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14" ga4id=""></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  codelab-ga4id=""
+                  id="spark-streaming"
+                  title="Streaming between Solace and Databricks"
+                  environment="web"
+                  feedback-link="https://github.com/SolaceDev/solace-dev-codelabs/issues">
+    
+      <google-codelab-step label="What you&#39;ll build" duration="3">
+        <p>Use the <a href="https://github.com/SolaceProducts/pubsubplus-connector-spark" target="_blank">Solace Spark connector</a> to move events between a Solace event broker and Spark Structured Streaming on Databricks.</p>
+<p class="image-container"><img alt="Architecture: Solace and Databricks Structured Streaming" src="img/a11cf4bf1b6af710.svg"></p>
+<p>Once installed, the connector (<code>format("solace")</code>) lets you read or write events with a single Structured Streaming call:</p>
+<ul>
+<li><strong>Read path:</strong> connector instances on the <strong>Databricks worker nodes</strong> consume a Solace queue into a DataFrame you can transform and write to a Delta table.</li>
+<li><strong>Write path: </strong><code>writeStream.format("solace")</code> publishes DataFrame rows to a topic.</li>
+</ul>
+<p>The worker nodes detail matters. It&#39;s why you&#39;ll set up a Last Value Queue in Step 3 and why checkpointing gets its own step.</p>
+<p>Self-managed Spark works too. Differences are called out in <strong>Self-managed Spark</strong> boxes and summarized in Appendix A.</p>
+<p>All code samples are also in the <a href="https://github.com/SolaceDev/solace-dev-codelabs/tree/master/markdown/spark-streaming/code" target="_blank"><code>spark-streaming/code</code></a> folder: a Databricks notebook, a self-managed <code>spark-submit</code> project, a sample publisher, and a <code>docker-compose.yml</code>.</p>
+<h2 is-upgraded>Prerequisites</h2>
+<ul>
+<li>A Solace event broker service (Solace Cloud, software broker, or appliance)</li>
+<li>A Databricks workspace (paid or trial, not Free Edition) where you can create a cluster and install Maven libraries. Free Edition and serverless-only workspaces don&#39;t support this.</li>
+<li>Basic familiarity with Spark Structured Streaming</li>
+</ul>
+<h2 class="checklist" is-upgraded>What you&#39;ll learn</h2>
+<ul class="checklist">
+<li>✅ How to provision the Solace broker objects the connector needs, including the Last Value Queue</li>
+<li>✅ How to install the connector on a Databricks cluster and read Solace events into a DataFrame</li>
+<li>✅ How to checkpoint your stream and survive a restart without losing or duplicating data</li>
+<li>✅ How to publish DataFrame rows back to Solace as events</li>
+<li>✅ How to move credentials into Databricks secrets</li>
+<li>✅ How to tune the connector for throughput, parallelism, and high availability</li>
+</ul>
+<aside class="warning"><p> This codelab uses connector <code>4.0.0</code> (Spark 4.0, Scala 2.13, Java 17, DBR 17.3 LTS). On Spark 3.5.x with Scala 2.12? Use the 3.x connector. See the Recap for a link.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Get a Solace event broker" duration="4">
+        <p>You need a Solace event broker. Already have one? Skip to the connection details table at the bottom of this step.</p>
+<aside class="special"><p> The fastest way to get one is a free Solace Cloud service.</p>
+</aside>
+<p><a href="https://console.solace.cloud/login/new-account" target="_blank">Sign up for a free Solace Cloud account</a> and create an event broker service. It takes a couple of minutes.</p>
+<h2 is-upgraded>Alternative: software broker or appliance</h2>
+<ul>
+<li><strong>Software broker:</strong> run the free Solace Standard edition in Docker. See the <a href="https://solace.com/downloads/" target="_blank">Solace downloads page</a> and the <a href="https://docs.solace.com/Software-Broker/Software-Broker-Set-Up/Configuring-Broker-Docker-Container.htm" target="_blank">software broker quick start</a>.</li>
+<li><strong>Appliance:</strong> ask your broker administrator for a message VPN and client username.</li>
+</ul>
+<h2 is-upgraded>Find your connection details</h2>
+<p>In the Solace Cloud console, open your service and go to the <strong>Connect</strong> tab. Use the <strong>SMF host</strong>, not the JMS URI. The connector uses native Solace Message Format (SMF). <img alt="alt text" src="img/64334cd4cc815eae.png"></p>
+<aside class="warning"><p><strong>Common mistake:</strong> don&#39;t use the JMS URI. The SMF host looks like <code>tcps://<host>:55443</code> (TLS) or <code>tcp://<host>:55555</code> (plaintext).</p>
+</aside>
+<p>Record these values. You&#39;ll use all of them later.</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Value</p>
+</td><td colspan="1" rowspan="1"><p>Yours</p>
+</td></tr>
+<tr><td colspan="2" rowspan="1"><p>SMF host (e.g. <code>tcps://mr-xxxx.messaging.solace.cloud:55443</code>)</p>
+</td><td colspan="1" rowspan="1"></td></tr>
+<tr><td colspan="2" rowspan="1"><p>Message VPN</p>
+</td><td colspan="1" rowspan="1"></td></tr>
+<tr><td colspan="2" rowspan="1"><p>Client username</p>
+</td><td colspan="1" rowspan="1"></td></tr>
+<tr><td colspan="2" rowspan="1"><p>Client password</p>
+</td><td colspan="1" rowspan="1"></td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Provision your broker objects" duration="8">
+        <p>Create a source queue and a <strong>Last Value Queue (LVQ)</strong> on the broker. This is the same on every platform.</p>
+<h2 is-upgraded>Create the source queue</h2>
+<ol type="1">
+<li>In Solace Cloud (or Broker Manager), go to <strong>Queues</strong> and create a queue, for example <code>spark_orders_source</code>. <img alt="alt text" src="img/97485523f1cddae8.png"></li>
+<li>Open the queue&#39;s <strong>Settings</strong> and set <strong>Access type</strong> to <strong>Non-Exclusive</strong>. An exclusive queue delivers to one consumer only, so it blocks the parallel reads in Step 9.</li>
+<li>Add a topic subscription, for example <code>solace/spark/stream/orders</code>. <img alt="alt text" src="img/7a27f7d916c98b82.png"></li>
+</ol>
+<h2 is-upgraded>Create the Last Value Queue</h2>
+<p>The connector reads from Solace on the Spark <strong>worker nodes</strong>, not the driver. That scales better, but the workers need somewhere to record progress. That&#39;s the LVQ. When the stream restarts, the connector reads it to find the last event it fully processed.</p>
+<p>Create the LVQ like the source queue, with these special properties.</p>
+<ol type="1">
+<li>Go to <strong>Queues</strong> and create a new queue titled <code>spark_orders_LVQ</code>.</li>
+<li>Open the queue and go to its <strong>Settings</strong>.</li>
+<li>Enable editing (or set the properties when creating the queue)</li>
+<li>Set the properties in the table below.</li>
+</ol>
+<table>
+<tr><td colspan="1" rowspan="1"><p><strong>Property</strong></p>
+</td><td colspan="1" rowspan="1"><p><strong>Value</strong></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Access type</p>
+</td><td colspan="1" rowspan="1"><p>Exclusive</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Spool quota</p>
+</td><td colspan="1" rowspan="1"><p>0</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Owner</p>
+</td><td colspan="1" rowspan="1"><p>solace-cloud-client</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Non-Owner Permission</p>
+</td><td colspan="1" rowspan="1"><p>No Access</p>
+</td></tr>
+</table>
+<ol type="1" start="5">
+<li>Add a topic subscription for the LVQ topic <code>solace/spark/stream/lvq/orders</code></li>
+</ol>
+<p>Or let the connector create it: enable <strong>Allow Client to Create Endpoints</strong> on your client username&#39;s profile and grant Publish and Subscribe ACL on the LVQ topic. <img alt="Config tab with Access Type set to Exclusive, Spool Quota set to 0, Owner set to your connector&amp;rsquo;s client username, and Permission set to No Access all visible in one frame" src="img/69392436be93d3cf.png"></p>
+<aside class="warning"><p> Don&#39;t delete or modify the LVQ between runs. That&#39;s like losing your Spark checkpoint.</p>
+</aside>
+<aside class="warning"><p> Solace partitioned queues aren&#39;t supported in connector 4.0.0.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Create your cluster and install the connector" duration="7">
+        <h2 is-upgraded>Create the cluster</h2>
+<p>Create a Databricks cluster on the certified runtime:</p>
+<aside class="warning"><p> 4.0.0 was the latest connector release at the time of writing. See all versions on <a href="https://mvnrepository.com/artifact/com.solacecoe.connectors/pubsubplus-connector-spark" target="_blank">Maven Central</a>. Pick a cluster runtime that matches your version.</p>
+</aside>
+<ul>
+<li><strong>DBR 17.3 LTS</strong> (Spark 4.0.0, Scala 2.13)</li>
+</ul>
+<p class="image-container"><img alt="In the Databricks workspace, go to Compute &gt; Create compute, and screenshot the configuration panel with the Databricks Runtime Version dropdown showing 17.3 LTS selected" src="img/47d5fd686d7b2d1d.png"></p>
+<h2 is-upgraded>Install the connector</h2>
+<ol type="1">
+<li>On the cluster&#39;s <strong>Libraries</strong> tab, choose <strong>Install new</strong> → <strong>Maven</strong>.</li>
+<li>Enter the coordinates: <code>com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0</code>.</li>
+</ol>
+<p class="image-container"><img alt="On the cluster&amp;rsquo;s Libraries tab, click Install new, select Maven, and screenshot the install dialog with the Coordinates field showing com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0 typed in and legible" src="img/9a2c33a2e6b7e51a.png"></p>
+<aside class="special"><p> On Shared compute clusters you need permission to install from Maven Central. If the install fails, check this with your workspace admin. See the <a href="https://docs.databricks.com/en/libraries/index.html" target="_blank">Databricks library permissions documentation</a>.</p>
+</aside>
+<h2 is-upgraded>Create a notebook</h2>
+<p>Create a Python notebook and attach it to the cluster. You&#39;ll work here from Step 5 on. <img alt="alt text" src="img/b77a1b2db7a9f745.png"></p>
+<aside class="special"><p> The connector is certified on Azure Databricks. The runtime is the same on AWS and Google Cloud, so these steps apply there too.</p>
+</aside>
+<aside class="warning"><p><strong>Self-managed Spark:</strong> install with <code>spark-submit --packages com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0</code> (or <code>--jars</code> if air-gapped) and set <code>sparkRuntimePlatform</code> to <code>OTHER</code> on every stream. See Appendix A.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Read from Solace into a DataFrame" duration="10">
+        <p>In your notebook, create a new cell, paste this code, replace the placeholders with your Step 2 values, and run it:</p>
+<pre><code language="language-python" class="language-python">df = (spark.readStream
+      .format(&#34;solace&#34;)
+      .option(&#34;host&#34;, &#34;tcps://&lt;host&gt;:55443&#34;)
+      .option(&#34;vpn&#34;, &#34;&lt;vpn&gt;&#34;)
+      .option(&#34;username&#34;, &#34;&lt;user&gt;&#34;)
+      .option(&#34;password&#34;, &#34;&lt;password&gt;&#34;)
+      .option(&#34;queue&#34;, &#34;spark_orders_source&#34;)
+      .option(&#34;lvq.name&#34;, &#34;spark_orders_LVQ&#34;)
+      .option(&#34;lvq.topic&#34;, &#34;solace/spark/stream/lvq/orders&#34;)
+      .option(&#34;connectRetries&#34;, 2)
+      .option(&#34;reconnectRetries&#34;, 2)
+      .option(&#34;batchSize&#34;, 100)
+      .option(&#34;partitions&#34;, 1)
+      .option(&#34;includeHeaders&#34;, True)
+      .load())
+
+display(df)
+</code></pre>
+<p>Publish a few test events to your source topic and watch them appear in the results. Use Broker Manager&#39;s <strong>Try Me!</strong> panel, or the <a href="https://github.com/SolaceLabs/solace-tryme-cli" target="_blank">Solace Try-Me CLI (<code>stm</code>)</a> with this sample order:</p>
+<pre><code language="language-json" class="language-json">{
+  &#34;orderId&#34;: &#34;a3f1c2d4-7b8e-4f60-9c1d-2e5a6b7c8d90&#34;,
+  &#34;customerId&#34;: &#34;cust-4821&#34;,
+  &#34;item&#34;: &#34;widget&#34;,
+  &#34;amount&#34;: 129.99
+}
+</code></pre>
+<p>To publish it three times, run this in a terminal. Use the <strong>Web Messaging</strong> URL from the <strong>Connect</strong> tab, not the SMF host:</p>
+<pre><code language="language-bash" class="language-bash">stm send \
+  --url wss://&lt;host&gt;:443 --vpn &lt;vpn&gt; -u &lt;user&gt; -p &lt;password&gt; \
+  -t solace/spark/stream/orders \
+  -m &#39;{&#34;orderId&#34;: &#34;a3f1c2d4-7b8e-4f60-9c1d-2e5a6b7c8d90&#34;, &#34;customerId&#34;: &#34;cust-4821&#34;, &#34;item&#34;: &#34;widget&#34;, &#34;amount&#34;: 129.99}&#39; \
+  --delivery-mode PERSISTENT \
+  --count 3 --interval 1000
+</code></pre>
+<p class="image-container"><img alt="In your Databricks notebook, run the readStream cell from this step, publish a few test events from Broker Manager&amp;rsquo;s Try Me panel, then screenshot the display(df) output once rows appear in the results table" src="img/3dbdb88b67a92d3.png"></p>
+<p><strong>Once events arrive, click Interrupt on this cell</strong> (where the play button was) before moving on. A queue gives each event to one reader, so a running <code>display(df)</code> stream would take events from the Delta write in the next step. <code>df</code> stays defined, so you don&#39;t need to re-run this cell.</p>
+<h2 is-upgraded>Source schema</h2>
+<p>Every DataFrame the connector produces has this shape:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Column</p>
+</td><td colspan="1" rowspan="1"><p>Type</p>
+</td><td colspan="1" rowspan="1"><p>Meaning</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Id</code></p>
+</td><td colspan="1" rowspan="1"><p>String</p>
+</td><td colspan="1" rowspan="1"><p>Replication group message ID of the incoming event</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Payload</code></p>
+</td><td colspan="1" rowspan="1"><p>Binary</p>
+</td><td colspan="1" rowspan="1"><p>Event payload</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>PartitionKey</code></p>
+</td><td colspan="1" rowspan="1"><p>String</p>
+</td><td colspan="1" rowspan="1"><p>Partition key, if present in the event</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Topic</code></p>
+</td><td colspan="1" rowspan="1"><p>String</p>
+</td><td colspan="1" rowspan="1"><p>Topic the event was published to</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>TimeStamp</code></p>
+</td><td colspan="1" rowspan="1"><p>Timestamp</p>
+</td><td colspan="1" rowspan="1"><p>Sender timestamp if present, otherwise receipt time at the connector</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Headers</code></p>
+</td><td colspan="1" rowspan="1"><p>Map&lt;String, Binary&gt;</p>
+</td><td colspan="1" rowspan="1"><p>Present only when <code>includeHeaders</code> is <code>true</code></p>
+</td></tr>
+</table>
+<aside class="special"><p> The next step defines the order schema by hand. If your schemas live in the Solace Schema Registry, fetch them through the registry&#39;s API and build the Spark schema from that. The connector doesn&#39;t do this for you.</p>
+</aside>
+<h2 is-upgraded>Transform and write to Delta</h2>
+<p>Interrupt any running cells (the <code>display(df)</code> cell from the previous step) before starting the new cell.</p>
+<p><code>Payload</code> arrives as raw bytes. Create a new cell, paste this code, and run it. It defines a schema for the sample order, parses the payload with <code>from_json</code>, and writes the results to a Delta table:</p>
+<pre><code language="language-python" class="language-python">from pyspark.sql.functions import col, from_json
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType
+
+order_schema = StructType([
+    StructField(&#34;orderId&#34;, StringType()),
+    StructField(&#34;customerId&#34;, StringType()),
+    StructField(&#34;item&#34;, StringType()),
+    StructField(&#34;amount&#34;, DoubleType()),
+])
+
+parsed = df.select(
+    col(&#34;Id&#34;),
+    col(&#34;Topic&#34;),
+    col(&#34;TimeStamp&#34;),
+    from_json(col(&#34;Payload&#34;).cast(&#34;string&#34;), order_schema).alias(&#34;order&#34;))
+
+bronze_query = (parsed.writeStream
+      .format(&#34;delta&#34;)
+      .option(&#34;checkpointLocation&#34;, &#34;dbfs:/tmp/solace-codelab/orders_bronze&#34;)
+      .toTable(&#34;orders_bronze&#34;))
+</code></pre>
+<p><code>checkpointLocation</code> is where Spark saves progress so a restarted stream can resume. Step 6 covers this in more detail.</p>
+<p>This cell starts a streaming query, so you&#39;ll see a live progress dashboard instead of a table. It runs until you interrupt it.</p>
+<h2 is-upgraded>Check the results</h2>
+<p>Publish a few more events with the same <code>stm send</code> command. Then, in a new cell, display the table:</p>
+<pre><code language="language-python" class="language-python">display(spark.table(&#34;orders_bronze&#34;))
+</code></pre>
+<p>You should see one row per event:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Column</p>
+</td><td colspan="1" rowspan="1"><p>Example</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Id</code></p>
+</td><td colspan="1" rowspan="1"><p>A replication group message ID</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Topic</code></p>
+</td><td colspan="1" rowspan="1"><p><code>solace/spark/stream/orders</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>TimeStamp</code></p>
+</td><td colspan="1" rowspan="1"><p>When the event was sent or received</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>order</code></p>
+</td><td colspan="1" rowspan="1"><p>A struct: <code>{orderId: a3f1c2d4-..., customerId: cust-4821, item: widget, amount: 129.99}</code></p>
+</td></tr>
+</table>
+<p>Expand <code>order</code> to see its fields, or flatten it with <code>display(spark.table("orders_bronze").select("order.*"))</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Checkpoints and restarts" duration="8">
+        <p>A few general Spark items first:</p>
+<ul>
+<li>The connector acknowledges events and records processed event IDs in the Spark checkpoint after Spark commits a batch.</li>
+<li>The LVQ from Step 3 holds offset state so workers and the driver agree where to resume after a restart.</li>
+<li>Checkpoint writes can fail, for example in a crash. The connector handles most duplicates, but keep downstream systems idempotent.</li>
+</ul>
+<h2 is-upgraded>Choose your checkpoint location</h2>
+<p>You set a checkpoint in Step 5: <code>dbfs:/tmp/solace-codelab/orders_bronze</code>. <strong>On most workspaces that&#39;s all you need. Finish the restart test below, then skip the optional Unity Catalog section.</strong> The <code>databricks*</code> options don&#39;t apply to this path.</p>
+<p>Self-managed Spark? Set <code>sparkRuntimePlatform</code> to <code>OTHER</code> and point <code>checkpointLocation</code> at shared storage such as S3 or HDFS. A local path on a multi-node cluster won&#39;t work.</p>
+<p>If your workspace blocks DBFS and the stream fails with a permissions error, use the optional Unity Catalog section instead.</p>
+<h2 is-upgraded>Pickup after a restart</h2>
+<p>Test it:</p>
+<ol type="1">
+<li>With the write stream running, publish a few events with <code>stm send</code>, then run <code>display(spark.table("orders_bronze"))</code> in a new cell to confirm they landed.</li>
+<li>Click <strong>Interrupt</strong> on the &#34;Transform and write to Delta&#34; cell.</li>
+<li>Publish a few more events while it&#39;s stopped. They wait in the queue.</li>
+<li>Run that cell again. It reuses the same checkpoint, queue, and LVQ, so it resumes where it left off.</li>
+<li>Display the table again. The events published while stopped should appear, with no gaps or duplicates.</li>
+</ol>
+<p><strong>The required part of this step ends here.</strong> Using DBFS? Click <strong>Next</strong> for Step 7. Everything below is optional.</p>
+<h2 is-upgraded>Optional: use a Unity Catalog Volume</h2>
+<p>Skip this unless your workspace requires Unity Catalog Volumes. Already have a Volume and service principal? Jump to step 4.</p>
+<p>For a checkpoint path on a <strong>Unity Catalog Volume</strong> (<code>/Volumes/...</code>), the connector signs in as a <strong>workspace-level service principal</strong> (a non-human Databricks identity) and uses the Databricks API, because worker nodes can&#39;t reach Volumes directly.</p>
+<p>You store the service principal&#39;s credentials in a Databricks <strong>secret scope</strong>, and the connector looks them up by name.</p>
+<h3 is-upgraded>1. Create a Volume for the checkpoint</h3>
+<ol type="1">
+<li>In your workspace, open <strong>Catalog</strong> and pick a catalog and schema you can write to.</li>
+<li>Click <strong>Create</strong> &gt; <strong>Create volume</strong>, name it <code>checkpoints</code>, and keep the default managed type.</li>
+<li>Note the path: <code>/Volumes/<catalog>/<schema>/checkpoints</code>.</li>
+</ol>
+<h3 is-upgraded>2. Create a service principal</h3>
+<ol type="1">
+<li>Go to <strong>Settings</strong> &gt; <strong>Identity and access</strong> &gt; <strong>Service principals</strong> and click <strong>Add service principal</strong>.</li>
+<li>Open it, go to the <strong>Secrets</strong> tab, and click <strong>Generate secret</strong>.</li>
+<li>Copy the <strong>Application (client) ID</strong> and the generated <strong>secret</strong>. The secret is shown only once.</li>
+</ol>
+<h3 is-upgraded>3. Give the service principal access to the Volume</h3>
+<p>On the Volume&#39;s <strong>Permissions</strong> tab, grant the service principal <code>READ VOLUME</code> and <code>WRITE VOLUME</code>. It also needs <code>USE CATALOG</code> on the catalog and <code>USE SCHEMA</code> on the schema.</p>
+<h3 is-upgraded>4. Store the three values in a secret scope</h3>
+<p>The connector looks up the host, client ID, and client secret in a secret scope. The Databricks web UI can&#39;t add secret values, so create the scope from a notebook.</p>
+<p>Create a new code cell, paste this, replace the placeholders, and run it. <strong>Then delete the cell</strong> so the values don&#39;t stay in your notebook.</p>
+<pre><code language="language-python" class="language-python">from databricks.sdk import WorkspaceClient
+from databricks.sdk.service.workspace import AclPermission
+
+w = WorkspaceClient()
+scope = &#34;solace-dev-credentials&#34;
+
+w.secrets.create_scope(scope=scope)
+w.secrets.put_secret(scope=scope, key=&#34;databricks-host&#34;, string_value=&#34;https://&lt;your-workspace-url&gt;&#34;)
+w.secrets.put_secret(scope=scope, key=&#34;databricks-client-id&#34;, string_value=&#34;&lt;application-client-id&gt;&#34;)
+w.secrets.put_secret(scope=scope, key=&#34;databricks-client-secret&#34;, string_value=&#34;&lt;client-secret&gt;&#34;)
+
+# Let the service principal read the scope
+w.secrets.put_acl(scope=scope, principal=&#34;&lt;application-client-id&gt;&#34;, permission=AclPermission.READ)
+</code></pre>
+<p>The service principal needs access to both the Volume and the scope. If either is missing, the error won&#39;t say which.</p>
+<h3 is-upgraded>5. Add the options to your stream</h3>
+<p>Interrupt the &#34;Transform and write to Delta&#34; cell. Then edit the read stream cell from Step 5, add these <code>databricks*</code> options, and run it again. The <code>databricksHost</code>, <code>databricksClientId</code>, and <code>databricksClientSecret</code> values are secret <strong>names</strong>, not the secrets themselves.</p>
+<pre><code language="language-python" class="language-python">df = (spark.readStream
+      .format(&#34;solace&#34;)
+      # ... your existing host, vpn, queue, and lvq options ...
+      .option(&#34;sparkRuntimePlatform&#34;, &#34;DATABRICKS&#34;)
+      .option(&#34;databricksSecretScope&#34;, &#34;solace-dev-credentials&#34;)
+      .option(&#34;databricksHost&#34;, &#34;databricks-host&#34;)
+      .option(&#34;databricksClientId&#34;, &#34;databricks-client-id&#34;)
+      .option(&#34;databricksClientSecret&#34;, &#34;databricks-client-secret&#34;)
+      .option(&#34;databricksClientSecretRefreshInterval&#34;, 1440)
+      .load())
+</code></pre>
+<p>Then edit the &#34;Transform and write to Delta&#34; cell to use your Volume path, and run it:</p>
+<pre><code language="language-python" class="language-python">bronze_query = (parsed.writeStream
+      .format(&#34;delta&#34;)
+      .option(&#34;checkpointLocation&#34;, &#34;/Volumes/&lt;catalog&gt;/&lt;schema&gt;/checkpoints/orders_bronze&#34;)
+      .toTable(&#34;orders_bronze&#34;))
+</code></pre>
+<p><code>databricksClientSecretRefreshInterval</code> (minutes, default 1440) sets how often the connector re-reads the client secret. If you rotate the secret, update it in the scope before the old one expires. No restart needed.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Publish back to Solace" duration="8">
+        <p>Now go the other direction: publish DataFrame rows to Solace as events.</p>
+<p>Interrupt any running cells (the &#34;Transform and write to Delta&#34; cell) before starting the new cell. A running stream would take events from the new one.</p>
+<p>To see the output, subscribe to the result topic in a terminal:</p>
+<pre><code language="language-bash" class="language-bash">stm receive --url wss://&lt;host&gt;:443 --vpn &lt;vpn&gt; -u &lt;user&gt; -p &lt;password&gt; -t solace/spark/stream/processing/result
+</code></pre>
+<p>Create a new cell, paste this code, replace the placeholders, and run it. It builds a DataFrame in the connector&#39;s write format and publishes each row to the result topic:</p>
+<pre><code language="language-python" class="language-python">from pyspark.sql.functions import col, to_json
+
+result_df = parsed.select(
+    col(&#34;Id&#34;),
+    to_json(col(&#34;order&#34;)).cast(&#34;binary&#34;).alias(&#34;Payload&#34;))
+
+query = (result_df.writeStream
+         .format(&#34;solace&#34;)
+         .option(&#34;host&#34;, &#34;tcps://&lt;host&gt;:55443&#34;)
+         .option(&#34;vpn&#34;, &#34;&lt;vpn&gt;&#34;)
+         .option(&#34;username&#34;, &#34;&lt;user&gt;&#34;)
+         .option(&#34;password&#34;, &#34;&lt;password&gt;&#34;)
+         .option(&#34;topic&#34;, &#34;solace/spark/stream/processing/result&#34;)
+         .option(&#34;batchSize&#34;, 100)
+         .option(&#34;publishAckTimeout&#34;, 5000)
+         .option(&#34;publishAckTimeoutFailOnError&#34;, True)
+         .outputMode(&#34;append&#34;)
+         .option(&#34;checkpointLocation&#34;, &#34;dbfs:/tmp/solace-codelab/orders_published&#34;)
+         .start())
+</code></pre>
+<p>Publish a few orders with the <code>stm send</code> command from Step 5. Each should appear in your <code>stm receive</code> terminal. When done, click Interrupt on that cell. <img alt="alt text" src="img/5e28676a347825ea.png"></p>
+<h2 is-upgraded>Sink schema</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Column</p>
+</td><td colspan="1" rowspan="1"><p>Required</p>
+</td><td colspan="1" rowspan="1"><p>Notes</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Id</code></p>
+</td><td colspan="1" rowspan="1"><p><strong>Yes</strong></p>
+</td><td colspan="1" rowspan="1"><p>The connector throws without it; used to track published-event state. Overridden by the deprecated <code>id</code> option.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Payload</code></p>
+</td><td colspan="1" rowspan="1"><p><strong>Yes</strong></p>
+</td><td colspan="1" rowspan="1"><p>Binary. The connector throws without it.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Topic</code></p>
+</td><td colspan="1" rowspan="1"><p>Conditional</p>
+</td><td colspan="1" rowspan="1"><p>Required unless the <code>topic</code> option is set. The option overrides the column when both are present.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>PartitionKey</code></p>
+</td><td colspan="1" rowspan="1"><p>No</p>
+</td><td colspan="1" rowspan="1"><p>Matters when a partitioned queue subscribes downstream</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>TimeStamp</code></p>
+</td><td colspan="1" rowspan="1"><p>No</p>
+</td><td colspan="1" rowspan="1"><p>Maps to Sender Timestamp on the outgoing Solace event</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>Headers</code></p>
+</td><td colspan="1" rowspan="1"><p>No</p>
+</td><td colspan="1" rowspan="1"><p>Applied only when <code>includeHeaders</code> is <code>true</code></p>
+</td></tr>
+</table>
+<aside class="warning"><p> The <code>id</code> option is deprecated, so carry an <code>Id</code> column on your DataFrame instead of using it.</p>
+</aside>
+<aside class="special"><p><code>publishAckTimeout</code> defaults to 5000 ms and <code>publishAckTimeoutFailOnError</code> to <code>true</code>, so a slow broker fails the batch instead of silently losing events. Tune the timeout to your network latency and batch size, and keep the fail setting on. Failed publishes log the event ID with the exception.</p>
+</aside>
+<h2 is-upgraded>Two publish patterns</h2>
+<p>Optional. If each micro-batch also needs to go somewhere else, like a second Delta table or an external API, use <code>forEachBatch</code>. To try it, interrupt the cell above, then create a new cell, paste this code, replace the placeholders, and run it:</p>
+<pre><code language="language-python" class="language-python">def send_batch(batch_df, batch_id):
+    (batch_df.write
+        .format(&#34;solace&#34;)
+        .option(&#34;host&#34;, &#34;tcps://&lt;host&gt;:55443&#34;)
+        .option(&#34;vpn&#34;, &#34;&lt;vpn&gt;&#34;)
+        .option(&#34;username&#34;, &#34;&lt;user&gt;&#34;)
+        .option(&#34;password&#34;, &#34;&lt;password&gt;&#34;)
+        .option(&#34;topic&#34;, &#34;solace/spark/stream/processing/result&#34;)
+        .save())
+    batch_df.write.format(&#34;delta&#34;).mode(&#34;append&#34;).saveAsTable(&#34;orders_published&#34;)
+
+(result_df.writeStream
+    .foreachBatch(send_batch)
+    .option(&#34;checkpointLocation&#34;, &#34;dbfs:/tmp/solace-codelab/orders_foreachbatch&#34;)
+    .start())
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Move your credentials into Databricks secrets" duration="6">
+        <p>Your Solace credentials are currently plain text in notebook cells. Move them into a Databricks secret scope.</p>
+<h3 is-upgraded>1. Create the secret scope</h3>
+<p>The Databricks web UI can&#39;t add secret values, so use a notebook. Create a new code cell, paste this, replace the placeholders, and run it. <strong>Then delete the cell.</strong> Remove the <code>create_scope</code> line if you already created this scope in Step 6.</p>
+<pre><code language="language-python" class="language-python">from databricks.sdk import WorkspaceClient
+
+w = WorkspaceClient()
+scope = &#34;solace-dev-credentials&#34;
+
+w.secrets.create_scope(scope=scope)
+w.secrets.put_secret(scope=scope, key=&#34;host&#34;, string_value=&#34;tcps://&lt;host&gt;:55443&#34;)
+w.secrets.put_secret(scope=scope, key=&#34;vpn&#34;, string_value=&#34;&lt;message-vpn&gt;&#34;)
+w.secrets.put_secret(scope=scope, key=&#34;username&#34;, string_value=&#34;&lt;user&gt;&#34;)
+w.secrets.put_secret(scope=scope, key=&#34;password&#34;, string_value=&#34;&lt;password&gt;&#34;)
+</code></pre>
+<h3 is-upgraded>2. Update your read stream</h3>
+<p>Interrupt any running cells. Then edit your Step 5 read stream cell, replace the <code>host</code>, <code>vpn</code>, <code>username</code>, and <code>password</code> lines with these, and run it again:</p>
+<pre><code language="language-python" class="language-python">      .option(&#34;host&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;host&#34;))
+      .option(&#34;vpn&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;vpn&#34;))
+      .option(&#34;username&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;username&#34;))
+      .option(&#34;password&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;password&#34;))
+</code></pre>
+<p>Use the same <code>dbutils.secrets.get</code> lines for <code>host</code>, <code>vpn</code>, <code>username</code>, and <code>password</code> in your Step 7 publish cells. It&#39;s more secure, and you change credentials in one place.</p>
+<p>To confirm the keys exist, run <code>dbutils.secrets.list("solace-dev-credentials")</code> in a cell. Values are never displayed.</p>
+<p class="image-container"><img alt="Run dbutils.secrets.list(&amp;ldquo;solace-dev-credentials&amp;rdquo;) in a notebook cell and screenshot the output showing the secret keys (host, vpn, username, password) without values" src="img/689bb65b07899b39.png"></p>
+<h3 is-upgraded>Optional: use OAuth instead of a password</h3>
+<p>If your broker uses OAuth, remove the <code>username</code> and <code>password</code> options from the read stream cell and add these lines. First add the three OAuth secrets to the scope with <code>w.secrets.put_secret</code>, as above.</p>
+<pre><code language="language-python" class="language-python">      .option(&#34;solace.apiProperties.AUTHENTICATION_SCHEME&#34;, &#34;AUTHENTICATION_SCHEME_OAUTH2&#34;)
+      .option(&#34;solace.oauth.client.client-id&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;oauth-client-id&#34;))
+      .option(&#34;solace.oauth.client.credentials.client-secret&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;oauth-client-secret&#34;))
+      .option(&#34;solace.oauth.client.auth-server.truststore.password&#34;, dbutils.secrets.get(scope=&#34;solace-dev-credentials&#34;, key=&#34;truststore-password&#34;))
+</code></pre>
+<aside class="special"><p> You can also keep certificates in cloud object storage and limit access through Unity Catalog to the clusters that need them. See the <a href="https://docs.databricks.com/en/data-governance/unity-catalog/index.html" target="_blank">Databricks data governance documentation</a> for how.</p>
+</aside>
+<aside class="warning"><p><strong>Self-managed Spark: </strong><code>dbutils</code> doesn&#39;t exist outside Databricks. Use OAuth2 client credentials, a rotating token file, or a client certificate. See Appendix A.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Scale and operate" duration="7">
+        <p>This step is a reference. Each option below is one more <code>.option(...)</code> line on your Step 5 read stream cell. To try one, interrupt running cells, add the line, and run the cell again. For example, to use one consumer per worker node and a larger batch size, add:</p>
+<pre><code language="language-python" class="language-python">      .option(&#34;partitions&#34;, 0)
+      .option(&#34;batchSize&#34;, 500)
+</code></pre>
+<h2 is-upgraded>Parallelism</h2>
+<p><code>partitions</code> sets how many consumers read from the queue at once, spread across worker nodes. Default: <code>1</code>.</p>
+<p>The source queue must be <strong>Non-Exclusive</strong> (Step 3). On an exclusive queue, only one consumer receives events and the rest sit idle. To change it: interrupt running cells, open the queue&#39;s <strong>Settings</strong> in Broker Manager, set <strong>Access type</strong> to <strong>Non-Exclusive</strong>, and save. Leave the LVQ <strong>Exclusive</strong>.</p>
+<aside class="special"><p><code>partitions=0</code> gives one consumer per worker node and scales as you add nodes, which suits autoscaling Databricks clusters. On a fixed-size cluster, pick a fixed number to keep broker connection counts predictable.</p>
+</aside>
+<h2 is-upgraded>Throughput</h2>
+<p><code>batchSize</code> defaults to <strong>1</strong>, which is slow. Set Maximum Delivered Unacknowledged Messages on the source queue (Step 3) to at least twice your <code>batchSize</code>. <code>queue.receiveWaitTimeout</code> (default 10000 ms) is how long the connector waits before submitting a partial micro-batch.</p>
+<h2 is-upgraded>Idle connections</h2>
+<p>Set both <code>connectIdleTimeoutInMillis</code> and <code>connectIdleTimeoutCheckInMillis</code> to close idle connections. Both are off by default. Useful on long-running clusters where Spark sessions don&#39;t shut down cleanly. Pending unacknowledged events are redelivered when a connection closes, so keep downstream idempotent. The connection returns on restart or when new events arrive.</p>
+<h2 is-upgraded>Replay</h2>
+<p>Set <code>replayStrategy</code> to <code>BEGINNING</code>, <code>TIMEBASED</code>, or <code>REPLICATION-GROUP-MESSAGE-ID</code>, plus the option the strategy needs: <code>replayStartTime</code> (format <code>yyyy-MM-dd'T'HH:mm:ss</code>), <code>replayStartTimeTimezone</code> (default UTC), or <code>replayReplicationGroupMessageId</code>. Use this to rebuild a Delta table without republishing. The broker needs its replay log enabled.</p>
+<h2 is-upgraded>Recovery edge cases</h2>
+<ul>
+<li><code>ackLastProcessedMessages</code> acknowledges the previous run&#39;s events on restart. Use it only if downstream finished processing them. It does nothing with a replay strategy.</li>
+<li><code>ignoreCheckpointMessageIdComparisonError</code> handles events from a different replication group. At the default (<code>false</code>), the connector throws <code>SolaceReplicationGroupMessageIdNotComparableException</code> and stops. Set to <code>true</code>, it logs a warning and treats the event as new, with no deduplication.</li>
+</ul>
+<h2 is-upgraded>High availability and disaster recovery</h2>
+<p><code>connectRetries</code>, <code>reconnectRetries</code> (default 3), <code>connectRetriesPerHost</code>, and <code>reconnectRetryWaitInMillis</code> (default 3000) control reconnects. Give it a comma-separated host list for active and standby sites. Set a retry count to <code>-1</code> to retry forever.</p>
+<h2 is-upgraded>Cluster policy gotcha</h2>
+<p>A cluster policy change can remove the permission to install the connector library (see Step 4). The first sign is a job that fails with no code change.</p>
+<h2 is-upgraded>Escape hatch</h2>
+<p><code>solace.apiProperties.<Property></code> passes any other setting to the Solace Java API, for example <code>solace.apiProperties.reapply_subscriptions=false</code> or <code>solace.apiProperties.pub_ack_window_size=50</code>. The <a href="https://docs.solace.com/API-Developer-Online-Ref-Documentation/java/com/solacesystems/jcsmp/JCSMPProperties.html" target="_blank">JCSMPProperties documentation</a> has the full list.</p>
+<aside class="warning"><p><strong>Self-managed Spark: </strong><code>partitions=0</code> matches your current worker count and doesn&#39;t scale, so pick a value on purpose. Everything else applies as-is.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Recap and next steps" duration="2">
+        <p>You now know how to:</p>
+<ul>
+<li>✅ Read Solace events into a Spark DataFrame, on worker nodes, with a Last Value Queue backing recovery</li>
+<li>✅ Write DataFrame rows back to Solace as events</li>
+<li>✅ Checkpoint your stream and survive a restart without losing or duplicating data</li>
+</ul>
+<h2 is-upgraded>Keep going</h2>
+<ul>
+<li><a href="https://github.com/SolaceDev/solace-dev-codelabs/tree/master/markdown/spark-streaming/code" target="_blank">Runnable code assets for this codelab</a>: the Databricks notebook, the self-managed project, the sample publisher, and docker-compose</li>
+<li><a href="https://solace.com/connectors/" target="_blank">Solace connector for Spark on the Databricks Hub</a></li>
+<li><a href="https://solace.com/connectors/?fwp_connectors_search=spark" target="_blank">Apache Spark Hub entry</a></li>
+<li><a href="https://github.com/SolaceProducts/pubsubplus-connector-spark" target="_blank">SolaceProducts/pubsubplus-connector-spark on GitHub</a></li>
+<li><a href="https://github.com/SolaceProducts/pubsubplus-connector-spark/blob/master/README.md" target="_blank">Solace Spark connector user guide</a></li>
+<li><a href="https://solace.community/" target="_blank">Solace Community</a></li>
+</ul>
+<aside class="special"><p> Still on Spark 3.5.x with Scala 2.12 (DBR 15.4 or 16.4 LTS)? Use the 3.x line of the connector, for example <code>3.1.7</code>. Connector 4.x can&#39;t load on those runtimes. See the <a href="https://github.com/SolaceProducts/pubsubplus-connector-spark/releases" target="_blank">pubsubplus-connector-spark releases page</a> for details.</p>
+</aside>
+<p>Comparing stream processors? Try the <a href="https://codelabs.solace.dev/codelabs/flink-streaming-2-10/index.html" target="_blank">Solace and Apache Flink codelab</a> next.</p>
+<p>Thanks for completing this codelab! Let us know what you thought in the <a href="https://solace.community/" target="_blank">Solace Community Forum</a>. If you found any issues along the way, use the <strong>Report a mistake</strong> button at the bottom left of this page.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Appendix A: Running on self-managed Spark" duration="5">
+        <p>Not on Databricks? This lists every difference from the steps above, plus the self-managed authentication options.</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Step</p>
+</td><td colspan="1" rowspan="1"><p>On Databricks</p>
+</td><td colspan="1" rowspan="1"><p>On self-managed Spark</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Install (Step 4)</p>
+</td><td colspan="1" rowspan="1"><p>Cluster Libraries → Maven</p>
+</td><td colspan="1" rowspan="1"><p><code>spark-submit --packages com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0</code>, or <code>--jars</code> offline</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Platform option (Step 4)</p>
+</td><td colspan="1" rowspan="1"><p><code>sparkRuntimePlatform</code> defaults to <code>DATABRICKS</code>, nothing to set</p>
+</td><td colspan="1" rowspan="1"><p>Set <code>sparkRuntimePlatform</code> to <code>OTHER</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Runtime (Step 4)</p>
+</td><td colspan="1" rowspan="1"><p>DBR 17.3 LTS</p>
+</td><td colspan="1" rowspan="1"><p>Spark 4.0.0, Scala 2.13, JDK 17</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Checkpoint (Step 6)</p>
+</td><td colspan="1" rowspan="1"><p>DBFS path, or optionally a Unity Catalog Volume plus workspace service principal</p>
+</td><td colspan="1" rowspan="1"><p>S3, HDFS, or another shared filesystem. No <code>databricks*</code> options</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Credentials (Step 8)</p>
+</td><td colspan="1" rowspan="1"><p><code>dbutils.secrets.get</code></p>
+</td><td colspan="1" rowspan="1"><p>OAuth2 client credentials, rotating token file, or client certificate</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Parallelism (Step 9)</p>
+</td><td colspan="1" rowspan="1"><p><code>partitions=0</code> tracks the autoscaling cluster</p>
+</td><td colspan="1" rowspan="1"><p><code>partitions=0</code> tracks a fixed worker count, so choose deliberately</p>
+</td></tr>
+</table>
+<h2 is-upgraded>Self-managed authentication options</h2>
+<p><strong>1. OAuth2 client credentials</strong></p>
+<pre><code language="language-python" class="language-python">      .option(&#34;solace.apiProperties.AUTHENTICATION_SCHEME&#34;, &#34;AUTHENTICATION_SCHEME_OAUTH2&#34;)
+      .option(&#34;solace.oauth.client.auth-server-url&#34;, &#34;&lt;auth-server-url&gt;&#34;)
+      .option(&#34;solace.oauth.client.client-id&#34;, &#34;&lt;client-id&gt;&#34;)
+      .option(&#34;solace.oauth.client.credentials.client-secret&#34;, &#34;&lt;client-secret&gt;&#34;)
+      .option(&#34;solace.oauth.client.auth-server.truststore.file&#34;, &#34;&lt;truststore-path&gt;&#34;)
+      .option(&#34;solace.oauth.client.token.refresh.interval&#34;, 60)
+</code></pre>
+<p>Keep the refresh interval (default 60 seconds) shorter than your token&#39;s expiry.</p>
+<p><strong>2. Rotating token read from file</strong></p>
+<pre><code language="language-python" class="language-python">      .option(&#34;solace.oauth.client.access-token&#34;, &#34;/absolute/path/to/token&#34;)
+      .option(&#34;solace.oauth.client.token.refresh.interval&#34;, 60)
+</code></pre>
+<p>A token loses some of its lifetime between being written and being read, so keep that gap small. If the file stops updating, the connector retries according to <code>reconnectRetries</code>, then gives up.</p>
+<p><strong>3. Client certificate</strong></p>
+<pre><code language="language-python" class="language-python">      .option(&#34;solace.apiProperties.AUTHENTICATION_SCHEME&#34;, &#34;AUTHENTICATION_SCHEME_CLIENT_CERTIFICATE&#34;)
+      .option(&#34;solace.apiProperties.SSL_TRUST_STORE&#34;, &#34;&lt;truststore-path&gt;&#34;)
+      .option(&#34;solace.apiProperties.SSL_KEY_STORE&#34;, &#34;&lt;keystore-path&gt;&#34;)
+</code></pre>
+<p>Set the matching truststore/keystore format and password properties alongside these.</p>
+<h2 is-upgraded>Dependency and spark-submit reference</h2>
+<p>Maven:</p>
+<pre><code language="language-xml" class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;com.solacecoe.connectors&lt;/groupId&gt;
+    &lt;artifactId&gt;pubsubplus-connector-spark&lt;/artifactId&gt;
+    &lt;version&gt;4.0.0&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>sbt:</p>
+<pre><code language="language-scala" class="language-scala">libraryDependencies += &#34;com.solacecoe.connectors&#34; % &#34;pubsubplus-connector-spark&#34; % &#34;4.0.0&#34;
+</code></pre>
+<p>A complete <code>spark-submit</code> command for a self-managed cluster:</p>
+<pre><code language="language-bash" class="language-bash">spark-submit \
+  --packages com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0 \
+  --conf spark.executor.instances=3 \
+  --class com.example.SolaceSparkJob \
+  ./solace-spark-selfmanaged.jar \
+  --sparkRuntimePlatform OTHER
+</code></pre>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

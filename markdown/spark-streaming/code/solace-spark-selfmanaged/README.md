@@ -44,10 +44,10 @@ export SOLACE_RESULT_TOPIC=solace/spark/stream/processing/result
 export CHECKPOINT_ROOT=s3a://my-bucket/spark-checkpoints
 
 spark-submit \
-  --packages com.solacecoe.connectors:pubsubplus-connector-spark:3.1.7 \
+  --packages com.solacecoe.connectors:pubsubplus-connector-spark:4.0.0 \
   --conf spark.executor.instances=3 \
   --class com.solace.codelab.spark.SolaceSparkJob \
   target/solace-spark-selfmanaged.jar
 ```
 
-For an air-gapped environment, replace `--packages` with `--jars /path/to/pubsubplus-connector-spark-3.1.7.jar`.
+For an air-gapped environment, replace `--packages` with `--jars /path/to/pubsubplus-connector-spark-4.0.0.jar`.
